@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kimono Process Journal</title>
+<style>
+body { font-family: Arial; padding:20px; background:#0f172a; color:white;}
+input, select { margin:5px; padding:8px; border-radius:6px; border:none;}
+button { padding:8px 12px; border:none; border-radius:6px; background:#22c55e; color:white; cursor:pointer;}
+table { width:100%; margin-top:20px; border-collapse: collapse;}
+th, td { padding:8px; border-bottom:1px solid #334155; text-align:center;}
+.dashboard { margin-top:20px; padding:15px; background:#1e293b; border-radius:10px;}
+</style>
+</head>
+<body>
+
+<h2>📔 Kimono Process Journal</h2>
+
+<form id="tradeForm">
+<input type="date" id="date" required>
+<input type="text" id="market" placeholder="Market" required>
+<select id="direction">
+<option>Long</option>
+<option>Short</option>
+</select>
+<input type="number" id="entry" placeholder="Entry" required>
+<input type="number" id="exit" placeholder="Exit" required>
+<input type="number" id="sl" placeholder="Stop Loss">
+<input type="text" id="strategy" placeholder="Strategy">
+<select id="emotion">
+<option>Calm</option>
+<option>Confident</option>
+<option>Hesitant</option>
+<option>FOMO</option>
+</select>
+<input type="text" id="notes" placeholder="Notes">
+<button type="submit">Add Trade</button>
+</form>
+
+<div class="dashboard">
+<h3>📊 Dashboard</h3>
+<p>Total Trades: <span id="totalTrades">0</span></p>
+<p>Winrate: <span id="winrate">0%</span></p>
+<p>Total P/L: <span id="totalPL">0</span></p>
+<p>Average R:R: <span id="avgRR">0</span></p>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Market</th>
+<th>Dir</th>
+<th>P/L</th>
+<th>R:R</th>
+<th>Emotion</th>
+</tr>
+</thead>
+<tbody id="tradeTable"></tbody>
+</table>
+
+<script>
+let trades = JSON.parse(localStorage.getItem("trades")) || [];
+
+function saveTrades() {
+localStorage.setItem("trades", JSON.stringify(trades));
+}
+
+function calculateDashboard() {
+let total = trades.length;
+let wins = trades.filter(t => t.pl > 0).length;
+let totalPL = trades.reduce((sum, t) => sum + t.pl, 0);
+let avgRR = trades.length ? (trades.reduce((sum, t) => sum + t.rr, 0) / trades.length).toFixed(2) : 0;
+
+document.getElementById("totalTrades").innerText = total;
+document.getElementById("winrate").innerText = total ? ((wins/total)*100).toFixed(1) + "%" : "0%";
+document.getElementById("totalPL").innerText = totalPL.toFixed(2);
+document.getElementById("avgRR").innerText = avgRR;
+}
+
+function renderTrades() {
+let table = document.getElementById("tradeTable");
+table.innerHTML = "";
+trades.forEach(t => {
+table.innerHTML += `
+<tr>
+<td>${t.date}</td>
+<td>${t.market}</td>
+<td>${t.direction}</td>
+<td>${t.pl.toFixed(2)}</td>
+<td>${t.rr.toFixed(2)}</td>
+<td>${t.emotion}</td>
+</tr>`;
+});
+calculateDashboard();
+}
+
+document.getElementById("tradeForm").addEventListener("submit", function(e){
+e.preventDefault();
+
+let date = document.getElementById("date").value;
+let market = document.getElementById("market").value;
+let direction = document.getElementById("direction").value;
+let entry = parseFloat(document.getElementById("entry").value);
+let exit = parseFloat(document.getElementById("exit").value);
+let sl = parseFloat(document.getElementById("sl").value) || entry;
+let emotion = document.getElementById("emotion").value;
+
+let pl = direction === "Long" ? exit - entry : entry - exit;
+let risk = Math.abs(entry - sl);
+let reward = Math.abs(exit - entry);
+let rr = risk ? reward / risk : 0;
+
+trades.push({date, market, direction, pl, rr, emotion});
+saveTrades();
+renderTrades();
+this.reset();
+});
+
+renderTrades();
+</script>
+
+</body>
+</html>
